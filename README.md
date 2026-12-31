@@ -23,6 +23,7 @@ APK dibangun otomatis oleh GitHub Actions: buka tab **[Actions](https://github.c
   - **Manual (Rp)**: harga tetap per gram.
 - **Cadangkan / Pulihkan** data dalam bentuk teks JSON.
 - Data tersimpan di HP (tidak dikirim ke server mana pun).
+- Beranda dengan tiga tab (**Per merek**, **Catatan**, **Harga acuan**), kartu merek yang bisa digeser, dan maskot yang bereaksi saat total naik atau turun. Animasi mati otomatis bila "hapus animasi" aktif di HP.
 
 ## Sumber harga
 
@@ -47,6 +48,8 @@ Membutuhkan JDK 17+ dan Android SDK (platform 35).
 Setiap push juga membangun APK otomatis lewat GitHub Actions (tab **Actions** → artefak `CatatEmas-apk`).
 
 Struktur: aplikasi native Android (Java) dengan antarmuka HTML di `app/src/main/assets/index.html`, penyimpanan lewat `SharedPreferences`, dan pengambilan harga lewat jembatan native (`MainActivity.java`).
+
+Font K2D dan Inter disertakan di `app/src/main/assets/fonts/` (lisensi SIL OFL 1.1), sehingga tampilan tidak bergantung pada internet.
 
 ### Tanda tangan APK
 
