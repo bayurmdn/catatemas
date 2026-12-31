@@ -5,176 +5,291 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Catat Emas</title>
 <style>
+  @font-face { font-family: K2D; font-weight: 600; src: url(fonts/k2d-600.woff2) format("woff2"); }
+  @font-face { font-family: K2D; font-weight: 700; src: url(fonts/k2d-700.woff2) format("woff2"); }
+  @font-face { font-family: K2D; font-weight: 800; src: url(fonts/k2d-800.woff2) format("woff2"); }
+  @font-face { font-family: Inter; font-weight: 100 900; src: url(fonts/inter.woff2) format("woff2"); }
   :root {
-    --gold-900: #5c4300;
-    --gold-700: #7a5a00;
-    --gold-500: #c9970c;
-    --gold-300: #f3d77a;
-    --gold-100: #fff6dc;
-    --ink: #1d1a14;
-    --muted: #6d665a;
-    --line: #ece6d8;
-    --bg: #faf8f3;
-    --card: #ffffff;
-    --up: #1a7f37;
-    --down: #c62828;
+    --bg: #1D1F20; --card: #2A2D2F; --white: #FFFFFF; --ink: #1D1F20;
+    --yellow: #FFC000; --gold: #FFCB2E; --gold-light: #FFDB6B; --gold-edge: #DDA000; --limb: #C98F00;
+    --muted: #B4B8BA; --muted-ink: #4B5052; --up: #7FE29A; --down: #FFB4AC;
+    --display: K2D, system-ui, sans-serif;
+    --ease: cubic-bezier(.2,.85,.25,1);
+    --spring: transform .6s cubic-bezier(.2,.9,.25,1.12), background-color .4s;
+    /* Tinggi status bar & navigation bar, diisi MainActivity lewat window.setInsets. */
+    --sat: 0px; --sab: 0px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
-    color: var(--ink);
-    font-size: 15px;
-    padding-bottom: 96px;
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); overflow: hidden; }
+  body { font-family: Inter, system-ui, sans-serif; color: var(--white); font-size: 15px; line-height: 1.4; }
+  button, input, textarea { font-family: inherit; }
+  button { border: 0; cursor: pointer; color: inherit; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  h1, h2 { margin: 0; font-family: var(--display); font-weight: 700; }
+  .press { transition: transform .18s ease-out; }
+  .press:active { transform: scale(.94); }
+  .small { font-size: 13px; color: var(--muted); }
+
+  /* ---------- Beranda ---------- */
+  #home { position: fixed; top: 0; left: 0; right: 0; bottom: 0; overflow-y: auto; overflow-x: hidden; padding: var(--sat) 0 calc(116px + var(--sab)); scrollbar-width: none; }
+  #home::-webkit-scrollbar, .page::-webkit-scrollbar { display: none; }
+  .brandbar { height: 48px; padding: 20px 24px 0; display: flex; align-items: center; gap: 10px; font: 700 20px/28px var(--display); }
+  .total-card { position: relative; margin: 14px 24px 0; padding: 18px 22px; min-height: 122px; border-radius: 40px; background: var(--white); color: var(--ink); }
+  .total-card .sweep { position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: inherit; overflow: hidden; }
+  .total-card .sweep i { position: absolute; top: -10%; left: -40%; width: 26%; height: 120%; background: #FFE9A3; transform: skewX(-18deg); }
+  .refreshing .sweep i { animation: sweep .9s ease-in-out infinite; }
+  .total-card > .t { position: relative; }
+  .total-card .label { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--muted-ink); }
+  .total { font-size: 38px; line-height: 46px; white-space: nowrap; }
+  .change { display: inline-block; margin-top: 6px; padding: 3px 11px; border-radius: 99px; background: var(--ink); font-size: 12px; line-height: 18px; font-weight: 600; }
+  .change.up { color: var(--up); } .change.down { color: var(--down); } .change.flat { color: var(--white); }
+  .change i { display: inline-block; margin-right: 4px; font-style: normal; animation: bob 1.4s ease-in-out infinite alternate; }
+  .meta { margin-top: 10px; padding-right: 72px; }
+  .meta .g { font-size: 14px; line-height: 20px; font-weight: 600; }
+  .meta .u { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--muted-ink); }
+  .refresh { position: absolute; right: 0; bottom: 0; width: 84px; height: 72px; padding: 0; border-radius: 26px 0 40px 0; background: var(--yellow); color: var(--ink); font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .refreshing .refresh svg { animation: spin .9s linear infinite; }
+  .warn { margin: 12px 24px 0; padding: 10px 14px; border-radius: 14px; background: #4A3A0A; color: #FFE08A; font-size: 13px; }
+
+  .tabs { padding: 4px 24px 0; display: flex; gap: 28px; }
+  .tabs button { position: relative; height: 44px; padding: 0; background: none; font: 600 18px var(--display); color: #9DA1A3; transition: color .25s; white-space: nowrap; }
+  .tabs button::after { content: ""; position: absolute; left: 0; bottom: 4px; width: 22px; height: 3px; border-radius: 3px; background: var(--yellow); transform: scaleX(0); transform-origin: left; transition: transform .3s var(--ease); }
+  .tabs .sel { color: var(--yellow); } .tabs .sel::after { transform: none; }
+  .panel { display: none; } .panel.sel { display: block; }
+  .panel.inR { animation: inR .38s var(--ease); } .panel.inL { animation: inL .38s var(--ease); }
+
+  /* ---------- Kartu merek ---------- */
+  .deck { position: relative; height: 384px; margin-top: 6px; overflow: hidden; overflow: clip; overflow-clip-margin: 20px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .bcard { position: absolute; left: 24px; top: 6px; width: 268px; height: 372px; padding: 0; border-radius: 40px; background: #fff; color: var(--ink); text-align: left; font-size: 15px; line-height: 1.4; transition: var(--spring); will-change: transform; }
+  .drag .bcard, .drag .bcard .mv { transition: none; }
+  .bcard .mv { transition: transform .6s cubic-bezier(.2,.9,.25,1.12); }
+  .bcard .ghost { position: absolute; left: 18px; top: 92px; font: 800 104px/.9 var(--display); color: rgba(29,31,32,.085); }
+  .bcard .head { position: absolute; left: 22px; top: 22px; right: 20px; }
+  .bcard .nm { display: flex; align-items: center; gap: 8px; font: 700 22px/1.4 var(--display); }
+  .bcard .nm span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tag { flex: none; padding: 2px 9px; border-radius: 99px; background: var(--ink); color: var(--yellow); font: 600 12px/1.4 Inter, sans-serif; white-space: nowrap; }
+  .bcard .inf { margin-top: 2px; font-size: 13px; font-weight: 500; }
+  .bcard .val { position: absolute; left: 22px; bottom: 24px; font: 700 19px/1.4 var(--display); white-space: nowrap; }
+  .bcard .val small { display: block; font: 400 12px/1.4 Inter, sans-serif; color: var(--muted-ink); }
+  .bcard .cog { position: absolute; right: 0; bottom: 0; width: 84px; height: 84px; border-radius: 26px 0 40px 0; background: var(--yellow); display: flex; align-items: center; justify-content: center; }
+  .dots { height: 4px; margin: 8px 24px 0; display: flex; gap: 5px; }
+  .dots i { width: 4px; height: 4px; border-radius: 4px; background: #6B7073; transition: width .35s var(--ease), background-color .35s; }
+  .dots i.sel { width: 22px; background: var(--yellow); }
+
+  /* Kepingan emas; --w = lebar */
+  .bar { position: absolute; width: var(--w); height: calc(var(--w) * .62); border-radius: calc(var(--w) * .1); background: var(--gold); box-shadow: 0 8px 0 var(--gold-edge), 0 28px 32px rgba(0,0,0,.2); color: var(--ink); font-family: var(--display); transform: rotate(-14deg); }
+  .bar .clip { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow: hidden; border-radius: inherit; }
+  .bar .sheen { position: absolute; left: 56%; top: -10%; width: 24%; height: 120%; background: var(--gold-light); transform: skewX(-18deg); }
+  .bar .bt { position: absolute; left: 9%; right: 9%; top: 13%; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: calc(var(--w) * .07); line-height: 1.2; font-weight: 600; }
+  .bar .bt span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar .bt svg { flex: none; width: 12%; height: auto; min-width: 26px; }
+  .bar .bg { position: absolute; left: 9%; bottom: 9%; display: flex; align-items: baseline; gap: 6px; line-height: 1; font-weight: 700; white-space: nowrap; }
+  .bar .bg small { font-size: calc(var(--w) * .08); font-weight: 600; }
+
+  .empty { position: relative; margin: 6px 24px 0; height: 320px; border-radius: 40px; background: #fff; color: var(--ink); overflow: hidden; }
+  .empty .ghost { position: absolute; left: 20px; top: 10px; font: 800 120px/1 var(--display); color: #EBEBEB; }
+  .empty .msg { position: absolute; left: 24px; right: 24px; bottom: 26px; font-size: 14px; color: var(--muted-ink); }
+  .empty .msg b { display: block; font: 700 22px/1.4 var(--display); color: var(--ink); }
+
+  /* ---------- Catatan & harga acuan ---------- */
+  .items { padding: 12px 24px 0; display: flex; flex-direction: column; gap: 8px; }
+  .item { padding: 12px 16px 12px 12px; border-radius: 22px; background: var(--card); text-align: left; font-size: 15px; line-height: 1.4; display: flex; align-items: center; gap: 12px; }
+  .enter .item { animation: up .4s var(--ease) backwards; }
+  .item .gr { flex: none; min-width: 52px; height: 48px; padding: 0 6px; border-radius: 14px; background: var(--yellow); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 700 18px/1 var(--display); }
+  .item .gr small { font-size: 11px; line-height: 1.2; }
+  .item .l { flex: 1; min-width: 0; }
+  .item .l b { display: block; font: 600 17px/1.4 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .l small { display: block; font-size: 12px; color: var(--muted); }
+  .item .v { font: 700 16px var(--display); white-space: nowrap; }
+  .none { padding: 36px 24px; border-radius: 22px; background: var(--card); text-align: center; color: var(--muted); }
+  .spotcard { margin: 12px 24px 0; padding: 24px; border-radius: 40px; background: #fff; color: var(--ink); }
+  .spotcard h2 { font-size: 18px; font-weight: 600; }
+  .spotcard .p { margin-top: 6px; font: 700 36px/1.2 var(--display); }
+  .spotcard .c { margin-bottom: 16px; font-size: 13px; color: var(--muted-ink); }
+  .spotcard .r { padding: 11px 0; border-top: 1px solid #D9DBDC; display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+  .spotcard .r span { color: var(--muted-ink); } .spotcard .r b { font-weight: 600; text-align: right; }
+
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(100px + var(--sab)); padding: 0 28px var(--sab); background: var(--yellow); border-radius: 44px 44px 0 0; display: flex; justify-content: space-between; align-items: center; z-index: 3; }
+  .nav button { width: 88px; height: 60px; padding: 0; background: none; color: var(--ink); font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+  .nav .fab { width: 64px; height: 64px; border-radius: 50%; background: #000; color: #fff; }
+  .fab svg { transition: transform .3s; } .fab:active svg { transform: rotate(90deg); }
+
+  /* ---------- Maskot ---------- */
+  .masc { position: absolute; left: 0; top: -43px; z-index: 2; }
+  .masc button { position: relative; display: block; width: 44px; height: 44px; padding: 0; border-radius: 12px; background: none; }
+  .masc .body { transform-origin: 50% 100%; animation: breathe .9s ease-in-out infinite alternate; }
+  .masc svg { display: block; overflow: visible; }
+  .masc .limb { stroke: var(--limb); stroke-width: 5; stroke-linecap: round; fill: none; }
+  .masc .ll { transform-origin: 23px 48px; } .masc .lr { transform-origin: 37px 48px; }
+  .masc .al { transform-origin: 10px 34px; transition: transform .2s; } .masc .ar { transform-origin: 50px 34px; }
+  .masc .eyes { transform-origin: 30px 25px; animation: blink 3.6s infinite; }
+  .masc .mouth { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+  .masc .coin { position: absolute; left: 16px; top: 4px; width: 11px; height: 11px; border-radius: 50%; background: var(--yellow); border: 2px solid var(--limb); opacity: 0; }
+  .masc.walk .body { animation: waddle .28s ease-in-out infinite alternate; }
+  .masc.walk .ll { animation: step .28s ease-in-out infinite alternate; } .masc.walk .lr { animation: step .28s ease-in-out infinite alternate-reverse; }
+  .masc.wave .ar, .masc.joy .ar { animation: wave .24s ease-in-out infinite alternate; }
+  .masc.jump .body { animation: none; } .masc.jump .al, .masc.joy .al { transform: rotate(75deg); }
+  .masc.joy .body { animation: hop .85s ease-in-out; } .masc.sad .body { animation: slump 1.5s ease-in-out; }
+  .masc.joy .c1 { animation: c1 .85s ease-out; } .masc.joy .c2 { animation: c2 .85s ease-out .06s backwards; } .masc.joy .c3 { animation: c3 .85s ease-out .12s backwards; }
+  .resting * { animation-play-state: paused !important; }
+
+  /* ---------- Halaman (tambah, atur harga, cadangan) ---------- */
+  .page { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 10; padding: calc(20px + var(--sat)) 24px calc(28px + var(--sab)); background: var(--bg); display: none; flex-direction: column; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+  .page.open { display: flex; animation: rise .42s var(--ease); }
+  #sheetBrand.open { animation-name: fade; }
+  .page.closing { display: flex; opacity: 0; transition: opacity .18s; pointer-events: none; }
+  .page > * { flex: none; }
+  .phead { position: relative; display: flex; align-items: center; gap: 14px; }
+  .phead h1 { min-width: 0; font-size: 22px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .back { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 14px; background: #fff; color: var(--ink); display: flex; align-items: center; justify-content: center; }
+  .field { margin-top: 24px; }
+  .field label, .flabel { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+  .field input, .field textarea { display: block; width: 100%; padding: 0 16px; border: 0; border-radius: 16px; background: #fff; color: var(--ink); font-size: 17px; font-weight: 500; outline: none; }
+  .field input { height: 54px; }
+  .field textarea { height: 45vh; min-height: 160px; padding: 16px; border-radius: 24px; font: 13px/1.5 ui-monospace, monospace; resize: none; }
+  .field input:focus, .field textarea:focus { box-shadow: 0 0 0 3px var(--yellow); }
+  .field ::placeholder { color: #6B7073; opacity: 1; }
+  .hint { margin-top: 8px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .chips { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .chips button { max-width: 100%; height: 44px; padding: 0 15px; border-radius: 14px; background: #fff; color: var(--ink); font: 600 16px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chips.grid button { padding: 0; }
+  .chips .sel { background: var(--yellow); }
+  .preview { margin-top: 24px; padding: 16px 20px; border-radius: 24px; background: var(--card); font-size: 13px; color: var(--muted); animation: up .35s var(--ease); }
+  .preview b { display: block; font: 700 28px/1.25 var(--display); color: var(--yellow); }
+  .actions { display: flex; gap: 10px; }
+  .actions.end { margin-top: auto; padding-top: 24px; }
+  .btn { flex: 1; min-width: 0; height: 60px; padding: 0; border-radius: 20px; background: var(--card); font: 700 19px var(--display); }
+  .btn.primary { flex: 1.5; background: var(--yellow); color: var(--ink); }
+  .btn.danger { background: #4A2424; color: var(--down); }
+  .btn.even { flex: 1; }
+
+  .stage { position: relative; height: 344px; margin: 0 -24px; }
+  .circle { position: absolute; left: calc(100% - 164px); top: -50px; width: 330px; height: 330px; border-radius: 50%; background: var(--yellow); }
+  .open .circle { animation: grow .6s var(--ease); }
+  .words { position: absolute; left: 22px; top: 36px; font: 800 100px/172px var(--display); white-space: nowrap; }
+  .open .words { animation: word .55s var(--ease); }
+  .words div { height: 172px; }
+  .stage .bar { --w: 246px; left: calc(100% - 290px); top: 100px; }
+  .open .stage .bar { animation: fly .62s var(--ease); }
+  .open .under { animation: up .5s var(--ease) .08s backwards; }
+  .prices { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-top: 16px; }
+  .prices .a { font: 700 28px/1.2 var(--display); white-space: nowrap; } .prices .b { font: 600 18px/1.4 var(--display); white-space: nowrap; }
+  .prices > div:last-child { text-align: right; }
+  .seg { position: relative; padding: 4px; border-radius: 18px; background: #fff; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .seg i { position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc((100% - 8px) / 3); border-radius: 14px; background: var(--yellow); transition: transform .35s var(--ease); }
+  .seg button { position: relative; height: 44px; padding: 0; background: none; color: var(--ink); font: 600 15px var(--display); white-space: nowrap; }
+  #fieldPct, #fieldManual { margin-top: 18px; animation: up .3s var(--ease); }
+
+  .dialog { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20; display: none; align-items: flex-end; padding: 24px 24px calc(28px + var(--sab)); background: rgba(0,0,0,.6); }
+  .dialog.open { display: flex; animation: fade .2s; }
+  .dialog > div { width: 100%; padding: 24px; border-radius: 32px; background: #fff; color: var(--ink); animation: rise .4s var(--ease); }
+  .dialog p { margin: 0 0 18px; font: 700 20px/1.3 var(--display); }
+  .dialog .ghost { color: #fff; }
+  .toast { position: fixed; left: 50%; bottom: calc(116px + var(--sab)); z-index: 30; width: max-content; max-width: calc(100vw - 48px); padding: 12px 20px; border-radius: 16px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 600; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.35); transform: translateX(-50%); display: none; animation: drop .4s var(--ease); }
+
+  @media (max-height: 860px) {
+    #home { padding-bottom: calc(96px + var(--sab)); }
+    .brandbar { height: 42px; padding-top: 14px; }
+    .nav { height: calc(84px + var(--sab)); border-radius: 38px 38px 0 0; }
+    .toast { bottom: calc(100px + var(--sab)); }
   }
-  .hero {
-    background: linear-gradient(140deg, var(--gold-900), var(--gold-700) 45%, var(--gold-500));
-    color: #fff;
-    padding: 18px 16px 22px;
-    border-radius: 0 0 22px 22px;
-  }
-  .hero-top { display: flex; justify-content: space-between; align-items: center; }
-  .app-name { font-weight: 700; font-size: 17px; letter-spacing: .2px; }
-  .icon-btn {
-    background: rgba(255,255,255,.16); color: #fff; border: 0; border-radius: 12px;
-    height: 38px; min-width: 38px; padding: 0 12px; font-size: 14px; font-weight: 600;
-    display: inline-flex; align-items: center; gap: 6px;
-  }
-  .icon-btn:active { background: rgba(255,255,255,.28); }
-  .icon-btn.spin svg { animation: spin 1s linear infinite; }
+  @media (max-width: 350px) { .tabs { gap: 16px; } .tabs button { font-size: 16px; } .seg button { font-size: 13px; } }
+
   @keyframes spin { to { transform: rotate(360deg); } }
-  .label { font-size: 13px; opacity: .85; margin-top: 18px; }
-  .total { font-size: 34px; font-weight: 800; margin: 4px 0 2px; font-variant-numeric: tabular-nums; word-break: break-word; }
-  .sub { font-size: 14px; opacity: .92; }
-  .chip {
-    display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 999px;
-    background: rgba(255,255,255,.18); font-size: 13px; font-weight: 600;
-  }
-  .chip.up { background: #e6f4ea; color: var(--up); }
-  .chip.down { background: #fdecea; color: var(--down); }
-  .updated { margin-top: 10px; font-size: 12px; opacity: .85; }
-  .warn { margin-top: 8px; font-size: 12px; background: rgba(0,0,0,.18); padding: 6px 10px; border-radius: 10px; }
-
-  main { padding: 0 16px; }
-  .card {
-    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-    padding: 14px; margin-top: 14px;
-  }
-  .card h2 { font-size: 14px; margin: 0 0 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
-  .spot-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .spot-price { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .small { font-size: 12px; color: var(--muted); }
-  .row {
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    padding: 11px 0; border-top: 1px solid var(--line);
-  }
-  .row:first-of-type { border-top: 0; }
-  .row.tap:active { background: var(--gold-100); }
-  .row .l { min-width: 0; }
-  .row .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .row .r { text-align: right; font-variant-numeric: tabular-nums; flex-shrink: 0; }
-  .row .val { font-weight: 700; }
-  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--gold-100); color: var(--gold-700); font-weight: 600; margin-left: 4px; vertical-align: 1px; }
-  .empty { text-align: center; color: var(--muted); padding: 22px 8px; line-height: 1.5; }
-
-  .fab {
-    position: fixed; right: 16px; bottom: 20px; left: 16px;
-    height: 54px; border: 0; border-radius: 16px; font-size: 16px; font-weight: 700;
-    background: var(--gold-700); color: #fff; box-shadow: 0 6px 18px rgba(92,67,0,.35);
-  }
-  .fab:active { background: var(--gold-900); }
-
-  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; z-index: 10; }
-  .sheet {
-    position: fixed; left: 0; right: 0; bottom: 0; background: #fff; z-index: 11;
-    border-radius: 20px 20px 0 0; padding: 18px 16px 20px; display: none;
-    max-height: 88vh; overflow-y: auto;
-  }
-  .sheet.open, .sheet-bg.open { display: block; }
-  .sheet h3 { margin: 0 0 14px; font-size: 18px; }
-  .field { margin-bottom: 14px; }
-  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
-  .field input, .field textarea {
-    width: 100%; font-size: 17px; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px;
-    background: #fff; color: var(--ink); font-family: inherit;
-  }
-  .field textarea { font-size: 12px; min-height: 120px; font-family: ui-monospace, monospace; }
-  .field input:focus, .field textarea:focus { outline: none; border-color: var(--gold-500); }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .chips button {
-    border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 7px 12px; font-size: 13px; color: var(--ink);
-  }
-  .chips button.sel { background: var(--gold-100); border-color: var(--gold-500); color: var(--gold-900); font-weight: 600; }
-  .seg { display: flex; border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; }
-  .seg button { flex: 1; border: 0; background: #fff; padding: 10px 4px; font-size: 13px; color: var(--ink); }
-  .seg button.sel { background: var(--gold-700); color: #fff; font-weight: 600; }
-  .actions { display: flex; gap: 10px; margin-top: 6px; }
-  .btn { flex: 1; height: 48px; border-radius: 12px; border: 0; font-size: 15px; font-weight: 700; }
-  .btn.primary { background: var(--gold-700); color: #fff; }
-  .btn.ghost { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
-  .btn.danger { background: #fdecea; color: var(--down); }
-  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
-  .preview { background: var(--gold-100); border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 14px; }
-  .toast {
-    position: fixed; left: 50%; top: 16px; transform: translateX(-50%); background: #222; color: #fff;
-    padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 20; display: none; max-width: 90vw; text-align: center;
-  }
-  .footer { text-align: center; padding: 18px 8px 6px; }
-  .link-btn { background: none; border: 0; color: var(--gold-700); font-weight: 600; font-size: 14px; padding: 8px; }
+  @keyframes sweep { to { left: 120%; } }
+  @keyframes bob { from { transform: translateY(1px); } to { transform: translateY(-2px); } }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes up { from { opacity: 0; transform: translateY(24px); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(120px); } }
+  @keyframes drop { from { opacity: 0; transform: translate(-50%, 50px); } }
+  @keyframes grow { from { transform: scale(0); } }
+  @keyframes word { from { opacity: 0; transform: translateX(-90px); } }
+  @keyframes fly { from { transform: translate(-50px, 208px) rotate(-14deg) scale(.92); } }
+  @keyframes inR { from { opacity: 0; transform: translateX(60px); } }
+  @keyframes inL { from { opacity: 0; transform: translateX(-60px); } }
+  @keyframes step { from { transform: rotate(-26deg); } to { transform: rotate(26deg); } }
+  @keyframes wave { from { transform: rotate(-24deg); } to { transform: rotate(22deg); } }
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+  @keyframes breathe { from { transform: scaleY(1); } to { transform: scale(1.03, .95); } }
+  @keyframes waddle { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+  @keyframes hop { 0%, 100% { transform: none; } 12% { transform: scale(1.12, .82); } 38% { transform: translateY(-16px) scale(.95, 1.08); } 62% { transform: scale(1.1, .86); } 80% { transform: translateY(-7px); } }
+  @keyframes slump { 0%, 100% { transform: none; } 25%, 75% { transform: scale(1.1, .8) rotate(-4deg); } }
+  @keyframes c1 { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(-30px, -22px); } }
+  @keyframes c2 { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -34px); } }
+  @keyframes c3 { 0% { opacity: 1; } 100% { opacity: 0; transform: translate(34px, -20px); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 
-<section class="hero">
-  <div class="hero-top">
-    <div class="app-name">Catat Emas</div>
-    <button class="icon-btn" id="btnRefresh" aria-label="Perbarui harga">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+<div id="home">
+  <div class="brandbar">
+    <svg aria-hidden="true" width="34" height="22" viewBox="0 0 34 22"><path d="M8 2h18l6 18H2z" fill="#FFC000" stroke="#FFC000" stroke-width="3" stroke-linejoin="round"/></svg>
+    <span>Catat Emas</span>
+  </div>
+
+  <section class="total-card" id="totalCard">
+    <div class="sweep" aria-hidden="true"><i></i></div>
+    <div class="t label">Total nilai emas kamu</div>
+    <h1 class="t total" id="total">Rp 0</h1>
+    <div class="t" id="change"></div>
+    <div class="t meta">
+      <div class="g" id="totalGram">0 gram</div>
+      <div class="u" id="updated">Belum ada data harga</div>
+    </div>
+    <button class="refresh press" id="btnRefresh" aria-label="Perbarui harga">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
       <span>Perbarui</span>
     </button>
-  </div>
-  <div class="label">Total nilai emas kamu</div>
-  <div class="total" id="total">Rp 0</div>
-  <div class="sub" id="totalGram">0 gram</div>
-  <div id="change"></div>
-  <div class="updated" id="updated">Belum ada data harga</div>
-  <div id="warn"></div>
-</section>
+    <div class="masc" id="masc"><div id="mascY">
+      <button id="btnMasc" aria-label="Sapa maskot emas">
+        <span class="coin c1"></span><span class="coin c2"></span><span class="coin c3"></span>
+        <div class="body"><div id="mascFace">
+          <svg aria-hidden="true" width="44" height="44" viewBox="0 0 60 60">
+            <path class="limb ll" d="M23 48v9"/><path class="limb lr" d="M37 48v9"/>
+            <path class="limb al" d="M10 34l-7 6"/><path class="limb ar" d="M50 34l7-10"/>
+            <path d="M18 16h24l8 32H10z" fill="#DDA000" stroke="#DDA000" stroke-width="8" stroke-linejoin="round"/>
+            <path d="M18 12h24l8 31H10z" fill="#FFCB2E" stroke="#FFCB2E" stroke-width="8" stroke-linejoin="round"/>
+            <g class="eyes" fill="#1D1F20"><circle cx="22" cy="25" r="3.5"/><circle cx="38" cy="25" r="3.5"/></g>
+            <path class="mouth" id="mascMouth" d="M24 34q6 6 12 0"/>
+          </svg>
+        </div></div>
+      </button>
+    </div></div>
+  </section>
+  <div id="warn" role="status"></div>
 
-<main>
-  <div class="card">
-    <h2>Harga acuan (spot dunia)</h2>
-    <div class="spot-row">
-      <div class="spot-price" id="spot">–</div>
-      <div class="small">per gram, 24K</div>
-    </div>
-    <div class="small" id="spotDetail" style="margin-top:6px"></div>
+  <div class="tabs" id="tabs">
+    <button data-tab="0" class="sel" aria-pressed="true">Per merek</button>
+    <button data-tab="1" aria-pressed="false">Catatan</button>
+    <button data-tab="2" aria-pressed="false">Harga acuan</button>
   </div>
 
-  <div class="card">
-    <h2>Per merek</h2>
+  <div class="panel sel">
     <div id="brandList"></div>
-    <div class="hint">Ketuk merek untuk mengatur harga per gram (mis. harga jual/buyback merek itu).</div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+  </div>
+  <div class="panel"><div class="items" id="itemList"></div></div>
+  <div class="panel">
+    <div class="spotcard">
+      <h2>Harga acuan (spot dunia)</h2>
+      <div class="p" id="spot">–</div>
+      <div class="c">per gram, 24K</div>
+      <div id="spotDetail"></div>
+    </div>
   </div>
 
-  <div class="card">
-    <h2>Catatan emas</h2>
-    <div id="itemList"></div>
-  </div>
+  <nav class="nav" aria-label="Navigasi utama">
+    <button class="press" id="btnHome"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Beranda</span></button>
+    <button class="fab press" id="btnAdd" aria-label="Tambah emas"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></button>
+    <button class="press" id="btnBackup"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M4 20h16"/></svg><span>Cadangan</span></button>
+  </nav>
+</div>
 
-  <div class="footer">
-    <button class="link-btn" id="btnBackup">Cadangkan / Pulihkan data</button>
-  </div>
-</main>
-
-<button class="fab" id="btnAdd">+ Tambah Emas</button>
-
-<div class="sheet-bg" id="sheetBg"></div>
-
-<!-- Add / edit item -->
-<div class="sheet" id="sheetItem">
-  <h3 id="itemTitle">Tambah emas</h3>
+<!-- Tambah / ubah catatan -->
+<div class="page" id="sheetItem">
+  <div class="phead"><button class="back press" data-close aria-label="Kembali"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="itemTitle">Tambah emas</h1></div>
   <div class="field">
     <label for="inBrand">Merek</label>
     <input id="inBrand" type="text" placeholder="mis. Antam" autocomplete="off" autocapitalize="words">
@@ -183,60 +298,71 @@
   <div class="field">
     <label for="inGram">Berat (gram)</label>
     <input id="inGram" type="text" inputmode="decimal" placeholder="mis. 5 atau 0,5">
-    <div class="chips" id="gramChips"></div>
+    <div class="chips grid" id="gramChips"></div>
   </div>
   <div class="preview" id="itemPreview" style="display:none"></div>
-  <div class="actions">
-    <button class="btn danger" id="btnDelete" style="display:none">Hapus</button>
-    <button class="btn ghost" data-close>Batal</button>
-    <button class="btn primary" id="btnSaveItem">Simpan</button>
+  <div class="actions end">
+    <button class="btn danger press" id="btnDelete" style="display:none">Hapus</button>
+    <button class="btn press" data-close>Batal</button>
+    <button class="btn primary press" id="btnSaveItem">Simpan</button>
   </div>
 </div>
 
-<!-- Brand price settings -->
-<div class="sheet" id="sheetBrand">
-  <h3 id="brandTitle">Harga merek</h3>
-  <div class="field">
-    <label>Cara hitung harga per gram</label>
+<!-- Atur harga merek -->
+<div class="page" id="sheetBrand">
+  <div class="stage" style="position:absolute;top:calc(64px + var(--sat));left:24px;right:24px" aria-hidden="true">
+    <div class="circle" style="top:-114px"></div>
+    <div class="words"><div id="wordBrand"></div><div id="wordMode"></div></div>
+    <div id="brandBar"></div>
+  </div>
+  <div class="phead" style="margin-bottom:344px"><button class="back press" data-close aria-label="Kembali"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="brandTitle">Harga merek</h1></div>
+  <div class="under">
+    <div class="prices" id="brandPreview"></div>
+    <div class="flabel" style="margin-top:22px">Cara hitung harga per gram</div>
     <div class="seg" id="modeSeg">
+      <i></i>
       <button data-mode="spot">Spot dunia</button>
       <button data-mode="pct">Spot ± %</button>
       <button data-mode="manual">Manual (Rp)</button>
     </div>
+    <div class="field" id="fieldPct">
+      <label for="inPct">Selisih dari harga spot (%)</label>
+      <input id="inPct" type="text" inputmode="decimal" placeholder="mis. 8 atau -3">
+      <div class="hint">Positif = lebih mahal dari spot (umum untuk harga jual logam mulia bermerek). Negatif = lebih murah (mis. harga buyback). Tetap ikut naik-turun harga spot otomatis.</div>
+    </div>
+    <div class="field" id="fieldManual">
+      <label for="inManual">Harga per gram (Rp)</label>
+      <input id="inManual" type="text" inputmode="numeric" placeholder="mis. 2.450.000">
+      <div class="hint">Harga tetap; tidak ikut berubah otomatis. Perbarui sendiri bila merek mengubah harganya.</div>
+    </div>
   </div>
-  <div class="field" id="fieldPct">
-    <label for="inPct">Selisih dari harga spot (%)</label>
-    <input id="inPct" type="text" inputmode="decimal" placeholder="mis. 8 atau -3">
-    <div class="hint">Positif = lebih mahal dari spot (umum untuk harga jual logam mulia bermerek). Negatif = lebih murah (mis. harga buyback). Tetap ikut naik-turun harga spot otomatis.</div>
-  </div>
-  <div class="field" id="fieldManual">
-    <label for="inManual">Harga per gram (Rp)</label>
-    <input id="inManual" type="text" inputmode="numeric" placeholder="mis. 2.450.000">
-    <div class="hint">Harga tetap; tidak ikut berubah otomatis. Perbarui sendiri bila merek mengubah harganya.</div>
-  </div>
-  <div class="preview" id="brandPreview"></div>
-  <div class="actions">
-    <button class="btn ghost" data-close>Batal</button>
-    <button class="btn primary" id="btnSaveBrand">Simpan</button>
+  <div class="actions end">
+    <button class="btn press" data-close>Batal</button>
+    <button class="btn primary press" id="btnSaveBrand">Simpan</button>
   </div>
 </div>
 
-<!-- Backup -->
-<div class="sheet" id="sheetBackup">
-  <h3>Cadangkan / Pulihkan</h3>
+<!-- Cadangan -->
+<div class="page" id="sheetBackup">
+  <div class="phead"><button class="back press" data-close aria-label="Kembali"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Cadangkan / Pulihkan</h1></div>
   <div class="field">
     <label for="inBackup">Data (JSON)</label>
     <textarea id="inBackup" spellcheck="false"></textarea>
     <div class="hint">Untuk mencadangkan: salin teks di atas dan simpan (mis. di catatan/WhatsApp ke diri sendiri). Untuk memulihkan: tempel teks cadangan lalu ketuk "Pulihkan".</div>
   </div>
-  <div class="actions">
-    <button class="btn ghost" id="btnCopy">Salin</button>
-    <button class="btn primary" id="btnRestore">Pulihkan</button>
+  <div class="actions end">
+    <button class="btn press" id="btnCopy">Salin</button>
+    <button class="btn primary even press" id="btnRestore">Pulihkan</button>
   </div>
-  <div class="actions"><button class="btn ghost" data-close>Tutup</button></div>
+  <div class="actions" style="margin-top:10px"><button class="btn press" data-close>Tutup</button></div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="dialog" id="dialog"><div role="alertdialog" aria-labelledby="dialogText">
+  <p id="dialogText"></p>
+  <div class="actions"><button class="btn ghost press" id="dialogNo">Batal</button><button class="btn primary even press" id="dialogYes"></button></div>
+</div></div>
+
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 (function () {
@@ -337,7 +463,8 @@
   function refresh(silent) {
     if (refreshing) return;
     refreshing = true; lastError = '';
-    $('btnRefresh').classList.add('spin');
+    var before = totalValue(), hadPrice = !!state.price, t0 = Date.now();
+    $('totalCard').classList.add('refreshing'); layoutDeck();
     Promise.all([fetchGoldUsd(), fetchUsdIdr()]).then(function (res) {
       var g = res[0], fx = res[1];
       state.price = {
@@ -349,13 +476,15 @@
       };
       recordHistory();
       saveState();
-      if (!silent) toast('Harga diperbarui');
+      if (!silent) { toast('Harga diperbarui'); feel('joy'); }
+      if (hadPrice) reactTo(before);
     }).catch(function (e) {
       lastError = (e && e.message) || 'Gagal memuat harga';
       if (!silent) toast('Gagal memperbarui harga. Cek koneksi internet.');
     }).then(function () {
       refreshing = false;
-      $('btnRefresh').classList.remove('spin');
+      // Let the running sweep finish so fast connections do not cut it off.
+      setTimeout(function () { if (!refreshing) $('totalCard').classList.remove('refreshing'); }, 900 - (Date.now() - t0) % 900);
       render();
     });
   }
@@ -448,83 +577,289 @@
   function $(id) { return document.getElementById(id); }
 
   // ---------- Render ----------
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Only touch the DOM when the markup really changes, so running animations are not restarted.
+  function setHtml(el, html) {
+    if (el.__html === html) return false;
+    el.__html = html; el.innerHTML = html; return true;
+  }
+  function fitText(el, maxPx, maxWidth) {
+    el.style.fontSize = maxPx + 'px';
+    var r = document.createRange(); r.selectNodeContents(el);
+    var w = r.getBoundingClientRect().width;
+    if (w > maxWidth) el.style.fontSize = Math.floor(maxPx * maxWidth / w) + 'px';
+  }
+  function barHtml(brand, gram, w, attrs) {
+    var g = num(gram, 4), fs = Math.min(w * .25, w * 1.1 / Math.max(1, g.length));
+    return '<div class="bar mv" aria-hidden="true" ' + attrs + '><div class="clip"><div class="sheen mv"></div></div>' +
+      '<div class="bt"><span>' + esc(brand) + '</span><svg viewBox="0 0 34 22"><path d="M8 2h18l6 18H2z" fill="#1D1F20" stroke="#1D1F20" stroke-width="3" stroke-linejoin="round"/></svg></div>' +
+      '<div class="bg"><span style="font-size:' + Math.round(fs) + 'px">' + g + '</span><small>gram</small></div></div>';
+  }
+
+  // Total counts from the value on screen to the new one.
+  var shownTotal = 0, targetTotal = null, countRaf = 0;
+  function fitTotal() {
+    if (targetTotal === null) return;
+    var el = $('total'), now = el.textContent;
+    el.textContent = rp(targetTotal);
+    fitText(el, 38, $('totalCard').clientWidth - 44);
+    el.textContent = now;
+  }
+  function showTotal(value) {
+    if (value === targetTotal) return;
+    cancelAnimationFrame(countRaf);
+    var el = $('total'), from = shownTotal;
+    targetTotal = value;
+    fitTotal();
+    if (reduceMotion.matches || Math.round(from) === Math.round(value)) { shownTotal = value; el.textContent = rp(value); return; }
+    var t0 = performance.now();
+    (function frame(t) {
+      var k = Math.min(1, Math.max(0, (t - t0) / 800));
+      shownTotal = k < 1 ? from + (value - from) * (1 - Math.pow(1 - k, 3)) : value;
+      el.textContent = rp(shownTotal);
+      if (k < 1) countRaf = requestAnimationFrame(frame);
+    })(t0);
+  }
+
   function render() {
     var p = state.price;
     var tv = totalValue();
-    $('total').textContent = p ? rp(tv) : (state.items.length ? 'Memuat harga…' : 'Rp 0');
+    if (p || !state.items.length) showTotal(p ? tv : 0);
+    else { $('total').textContent = 'Memuat harga…'; fitText($('total'), 30, $('totalCard').clientWidth - 44); }
     $('totalGram').textContent = grams(totalGram()) + ' · ' + state.items.length + ' catatan';
 
     // change vs previous day
-    var ch = $('change'); ch.innerHTML = '';
+    var chHtml = '';
     var prev = previousSnapshot();
     if (p && prev && state.items.length) {
       var before = totalValueAtSpot(prev.perGram);
       var diff = tv - before;
       var pct = before > 0 ? diff / before * 100 : 0;
-      var cls = diff > 0.5 ? 'up' : diff < -0.5 ? 'down' : '';
+      var cls = diff > 0.5 ? 'up' : diff < -0.5 ? 'down' : 'flat';
       var arrow = diff > 0.5 ? '▲' : diff < -0.5 ? '▼' : '•';
-      ch.innerHTML = '<span class="chip ' + cls + '">' + arrow + ' ' + (diff >= 0 ? '+' : '−') + rp(Math.abs(diff)).replace('Rp ', 'Rp ') +
+      chHtml = '<span class="change ' + cls + '"><i>' + arrow + '</i>' + (diff >= 0 ? '+' : '−') + rp(Math.abs(diff)) +
         ' (' + (pct >= 0 ? '+' : '−') + num(Math.abs(pct), 2) + '%) sejak ' +
         new Date(prev.t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) + '</span>';
     }
+    setHtml($('change'), chHtml);
 
-    $('updated').textContent = p ? ('Harga diperbarui ' + when(p.updatedAt) + ' (' + ago(p.updatedAt) + ')') : 'Belum ada data harga';
-    $('warn').innerHTML = lastError ? '<div class="warn">Tidak bisa memuat harga terbaru' + (p ? ' — menampilkan harga terakhir yang tersimpan.' : '. Periksa koneksi internet lalu ketuk Perbarui.') + '</div>' : '';
+    setHtml($('updated'), p ? ('Harga diperbarui<br>' + when(p.updatedAt) + ' (' + ago(p.updatedAt) + ')') : 'Belum ada data harga');
+    setHtml($('warn'), lastError ? '<div class="warn">Tidak bisa memuat harga terbaru' + (p ? ' — menampilkan harga terakhir yang tersimpan.' : '. Periksa koneksi internet lalu ketuk Perbarui.') + '</div>' : '');
 
     $('spot').textContent = p ? rp(p.perGram) : '–';
-    $('spotDetail').textContent = p
-      ? ('XAU US$' + num(p.usdPerOz, 2) + '/troy oz × kurs Rp' + num(p.usdIdr, 2) + '/US$ ÷ 31,1035 g · Sumber: ' + p.source)
-      : 'Ketuk "Perbarui" untuk memuat harga.';
+    function line(a, b) { return '<div class="r"><span>' + a + '</span><b>' + b + '</b></div>'; }
+    setHtml($('spotDetail'), p
+      ? line('XAU per troy oz', 'US$' + num(p.usdPerOz, 2)) + line('Kurs per US$', 'Rp' + num(p.usdIdr, 2)) +
+        line('Gram per troy oz', '31,1035') + line('Sumber', esc(p.source).replace(' &amp; ', ' &amp;<br>'))
+      : '<div class="r"><span>Ketuk "Perbarui" untuk memuat harga.</span></div>');
 
     // brands
     var groups = groupByBrand();
-    var bl = $('brandList');
+    deckCount = groups.length;
+    deckIdx = Math.max(0, Math.min(deckIdx, deckCount - 1));
     if (!groups.length) {
-      bl.innerHTML = '<div class="empty">Belum ada merek.</div>';
+      setHtml($('brandList'), '<div class="empty"><div class="ghost" aria-hidden="true">24K</div>' +
+        barHtml('Emas', 0, 190, 'style="--w:190px;right:34px;top:62px"') +
+        '<div class="msg"><b>Belum ada catatan</b>Ketuk tombol + untuk mencatat merek dan beratnya.</div></div>');
+      setHtml($('dots'), '');
     } else {
-      bl.innerHTML = groups.map(function (g) {
-        var cfg = brandCfg(g.brand), ppg = pricePerGram(g.brand);
+      var changed = setHtml($('brandList'), '<div class="deck" id="deck">' + groups.map(function (g) {
+        var cfg = brandCfg(g.brand), ppg = pricePerGram(g.brand), up = g.brand.toUpperCase();
         var tag = cfg.mode === 'manual' ? 'manual' : cfg.mode === 'pct' ? ('spot ' + (cfg.pct >= 0 ? '+' : '') + num(cfg.pct, 2) + '%') : 'spot';
-        return '<div class="row tap" data-brand="' + esc(g.brand) + '">' +
-          '<div class="l"><div class="name">' + esc(g.brand) + '<span class="tag">' + tag + '</span></div>' +
-          '<div class="small">' + grams(g.gram) + ' · ' + (ppg ? rp(ppg) + '/g' : '–') + '</div></div>' +
-          '<div class="r"><div class="val">' + (ppg ? rp(g.gram * ppg) : '–') + '</div></div></div>';
-      }).join('');
+        return '<button class="bcard" data-brand="' + esc(g.brand) + '" aria-label="Atur harga ' + esc(g.brand) + '">' +
+          '<div class="ghost mv" aria-hidden="true">' + esc(up.slice(0, 3)) + '<br>' + esc(up.slice(3, 6)) + '</div>' +
+          '<div class="head"><div class="nm"><span>' + esc(g.brand) + '</span><span class="tag">' + tag + '</span></div>' +
+          '<div class="inf">' + grams(g.gram) + ' · ' + (ppg ? rp(ppg) + '/g' : '–') + '</div></div>' +
+          barHtml(g.brand, g.gram, 226, 'style="--w:226px;left:36px;top:116px"') +
+          '<div class="val"><small>Nilai</small>' + (ppg ? rp(g.gram * ppg) : '–') + '</div>' +
+          '<div class="cog" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="3"/><circle cx="8" cy="16" r="3"/></svg></div></button>';
+      }).join('') + '</div>');
+      setHtml($('dots'), groups.length > 1 ? groups.map(function () { return '<i></i>'; }).join('') : '');
+      if (changed) deckDrag = 0;
+      layoutDeck();
     }
 
     // items
-    var il = $('itemList');
     if (!state.items.length) {
-      il.innerHTML = '<div class="empty">Belum ada catatan.<br>Ketuk <b>+ Tambah Emas</b> untuk mencatat merek dan beratnya.</div>';
+      setHtml($('itemList'), '<div class="none">Belum ada catatan.<br>Ketuk tombol + untuk mencatat merek dan beratnya.</div>');
     } else {
-      il.innerHTML = state.items.slice().reverse().map(function (it) {
+      setHtml($('itemList'), state.items.slice().reverse().map(function (it, i) {
         var ppg = pricePerGram(it.brand);
-        return '<div class="row tap" data-item="' + esc(it.id) + '">' +
-          '<div class="l"><div class="name">' + esc(it.brand) + ' · ' + grams(it.gram) + '</div>' +
-          '<div class="small">Dicatat ' + new Date(it.added).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + '</div></div>' +
-          '<div class="r"><div class="val">' + (ppg ? rp(it.gram * ppg) : '–') + '</div></div></div>';
-      }).join('');
+        return '<button class="item press" data-item="' + esc(it.id) + '" style="animation-delay:' + Math.min(i, 6) * 0.05 + 's">' +
+          '<span class="gr">' + num(it.gram, 4) + '<small>gram</small></span>' +
+          '<span class="l"><b>' + esc(it.brand) + '</b><small>Dicatat ' + new Date(it.added).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) + '</small></span>' +
+          '<span class="v">' + (ppg ? rp(it.gram * ppg) : '–') + '</span></button>';
+      }).join(''));
     }
   }
 
-  // ---------- Sheets ----------
+  // ---------- Kartu merek (swipe) ----------
+  var CARD_STEP = 302, deckIdx = 0, deckCount = 0, deckDrag = 0;
+  function layoutDeck() {
+    var drag = deckDrag;
+    if ((deckIdx === 0 && drag > 0) || (deckIdx === deckCount - 1 && drag < 0)) drag *= 0.3;
+    var pos = deckIdx - drag / CARD_STEP, near = Math.round(pos);
+    function mix(a, b, k) { return Math.round(a + (b - a) * k); }
+    Array.prototype.forEach.call(document.querySelectorAll('#deck .bcard'), function (el, i) {
+      var p = i - pos, d = Math.min(1, Math.abs(p)), q = Math.max(-1.5, Math.min(1.5, p));
+      el.style.transform = 'translateX(' + p * CARD_STEP + 'px) scale(' + (1 - d * 0.1) + ')';
+      el.style.backgroundColor = 'rgb(' + mix(255, 205, d) + ',' + mix(255, 208, d) + ',' + mix(255, 209, d) + ')';
+      el.querySelector('.ghost').style.transform = 'translateX(' + q * -36 + 'px)';
+      el.querySelector('.bar').style.transform = 'translateX(' + q * 54 + 'px) rotate(' + (-14 + q * 16) + 'deg)';
+      el.querySelector('.sheen').style.transform = 'translateX(' + (refreshing ? -230 : q * -150) + 'px) skewX(-18deg)';
+    });
+    Array.prototype.forEach.call($('dots').children, function (el, i) { el.classList.toggle('sel', i === near); });
+  }
+  function goCard(i) { deckIdx = Math.max(0, Math.min(deckCount - 1, i)); deckDrag = 0; layoutDeck(); }
+  var touch = null, swiped = false, pressedIdx = null, dragRaf = 0;
+  (function () {
+    var list = $('brandList');
+    list.addEventListener('pointerdown', function (e) {
+      if (!e.isPrimary || !e.target.closest('#deck')) return;
+      touch = { id: e.pointerId, x: e.clientX, lx: e.clientX, lt: e.timeStamp, v: 0 };
+      swiped = false; pressedIdx = deckIdx;
+    });
+    list.addEventListener('pointermove', function (e) {
+      if (!touch || e.pointerId !== touch.id) return;
+      var dx = e.clientX - touch.x;
+      if (!swiped) {
+        if (Math.abs(dx) < 6) return;
+        swiped = true; $('deck').classList.add('drag');
+        try { list.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      }
+      touch.v = (e.clientX - touch.lx) / Math.max(1, e.timeStamp - touch.lt);
+      touch.lx = e.clientX; touch.lt = e.timeStamp;
+      deckDrag = dx;
+      if (!dragRaf) dragRaf = requestAnimationFrame(function () { dragRaf = 0; layoutDeck(); });
+    });
+    function end(e) {
+      if (!touch || e.pointerId !== touch.id) return;
+      var t = touch; touch = null;
+      if (!swiped) return;
+      var deck = $('deck'); if (deck) deck.classList.remove('drag');
+      var dir = e.type === 'pointercancel' ? 0 : (deckDrag < -70 || t.v < -0.4) ? 1 : (deckDrag > 70 || t.v > 0.4) ? -1 : 0;
+      goCard(deckIdx + dir);
+      pressedIdx = null;
+      setTimeout(function () { swiped = false; }, 0);
+    }
+    list.addEventListener('pointerup', end);
+    list.addEventListener('pointercancel', end);
+    function indexOf(row) { return Array.prototype.indexOf.call(row.parentNode.children, row); }
+    // Keyboard / TalkBack focus brings the card into view.
+    list.addEventListener('focusin', function (e) {
+      var row = e.target.closest('[data-brand]'); if (row && pressedIdx === null) goCard(indexOf(row));
+    });
+    list.addEventListener('click', function (e) {
+      var row = e.target.closest('[data-brand]'), from = pressedIdx; pressedIdx = null;
+      if (!row || swiped) return;
+      if (from !== null && from !== indexOf(row)) goCard(indexOf(row));
+      else openBrand(row.getAttribute('data-brand'));
+    });
+  })();
+
+  // ---------- Tab ----------
+  var tab = 0;
+  function setTab(i) {
+    var panels = document.querySelectorAll('.panel'), dir = i >= tab ? 'inR' : 'inL';
+    if (i === tab) return;
+    tab = i;
+    Array.prototype.forEach.call(panels, function (el, k) { el.className = 'panel' + (k === i ? ' sel ' + dir : ''); });
+    document.querySelectorAll('#tabs button').forEach(function (b, k) { b.classList.toggle('sel', k === i); b.setAttribute('aria-pressed', k === i); });
+    $('itemList').classList.toggle('enter', i === 1);
+  }
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]'); if (b) setTab(Number(b.getAttribute('data-tab')));
+  });
+  $('btnHome').addEventListener('click', function () { setTab(0); $('home').scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' }); });
+
+  // ---------- Maskot ----------
+  // Rute: jalan di tepi atas blok total, lompat ke sudut kuning, melambai, lalu kembali.
+  var mascPhase = 0, mascTimer = 0, moodTimer = 0;
+  function mascRoute() {
+    var w = $('totalCard').clientWidth, far = w - 96, start = Math.max(140, Math.min(168, far - 60)), perch = $('totalCard').clientHeight - 72;
+    return [
+      { x: start, y: 0, ms: 1200, a: '', f: 1 }, { x: far, y: 0, ms: 2200, a: 'walk', f: 1 }, { x: far, y: 0, ms: 1300, a: 'wave', f: 1 },
+      { x: w - 52, y: perch, ms: 650, a: 'jump', f: 1 }, { x: w - 52, y: perch, ms: 2800, a: 'wave', f: 1 },
+      { x: far, y: 0, ms: 650, a: 'jump', f: -1 }, { x: start, y: 0, ms: 2200, a: 'walk', f: -1 }
+    ];
+  }
+  function mascPose() {
+    var s = mascRoute()[mascPhase], m = $('masc'), moving = s.a === 'walk' || s.a === 'jump';
+    m.style.transition = moving ? 'transform ' + s.ms + 'ms linear' : 'none';
+    m.style.transform = 'translateX(' + s.x + 'px)';
+    $('mascY').style.transition = s.a === 'jump' ? 'transform ' + s.ms + 'ms ' + (s.y ? 'cubic-bezier(.45,-.55,.8,.6)' : 'cubic-bezier(.2,.4,.55,1.55)') : 'none';
+    $('mascY').style.transform = 'translateY(' + s.y + 'px)';
+    $('mascFace').style.transform = 'scaleX(' + s.f + ')';
+    ['walk', 'wave', 'jump'].forEach(function (c) { m.classList.toggle(c, c === s.a); });
+    return s.ms;
+  }
+  function mascRun() {
+    clearTimeout(mascTimer);
+    var rest = !!openSheetId || document.hidden;
+    $('home').classList.toggle('resting', rest);
+    if (reduceMotion.matches) mascPhase = 0;
+    var ms = mascPose();
+    if (rest || reduceMotion.matches) return;
+    mascTimer = setTimeout(function () { mascPhase = (mascPhase + 1) % 7; mascRun(); }, ms);
+  }
+  function feel(mood) {
+    var m = $('masc');
+    clearTimeout(moodTimer);
+    m.classList.remove('joy', 'sad');
+    void m.offsetWidth; // restart the animation
+    m.classList.add(mood);
+    $('mascMouth').setAttribute('d', mood === 'sad' ? 'M24 38q6 -6 12 0' : 'M23 33q7 10 14 0z');
+    moodTimer = setTimeout(function () { m.classList.remove(mood); $('mascMouth').setAttribute('d', 'M24 34q6 6 12 0'); }, mood === 'sad' ? 1500 : 900);
+  }
+  function reactTo(before) {
+    var diff = totalValue() - before;
+    if (diff > 0.5) feel('joy'); else if (diff < -0.5) feel('sad');
+  }
+  $('btnMasc').addEventListener('click', function () { feel('joy'); });
+  document.addEventListener('visibilitychange', mascRun);
+  reduceMotion.addEventListener('change', mascRun);
+  window.addEventListener('resize', function () { targetTotal = null; render(); mascPose(); });
+
+  // ---------- Pages ----------
   var openSheetId = null;
   function openSheet(id) {
     closeSheet();
     openSheetId = id;
-    $('sheetBg').classList.add('open');
-    $(id).classList.add('open');
+    var el = $(id);
+    clearTimeout(el.__t); el.classList.remove('closing');
+    el.classList.add('open'); el.scrollTop = 0;
+    mascRun();
   }
   function closeSheet() {
     if (!openSheetId) return false;
-    $(openSheetId).classList.remove('open');
-    $('sheetBg').classList.remove('open');
+    var el = $(openSheetId);
+    el.classList.remove('open'); el.classList.add('closing');
+    el.__t = setTimeout(function () { el.classList.remove('closing'); }, 180);
     openSheetId = null;
     if (document.activeElement) document.activeElement.blur();
+    mascRun();
     return true;
   }
-  window.handleBack = function () { return closeSheet(); };
-  $('sheetBg').addEventListener('click', closeSheet);
+  var dialogCb = null;
+  function ask(text, yes, cb) {
+    $('dialogText').textContent = text; $('dialogYes').textContent = yes;
+    $('toast').style.display = 'none';
+    dialogCb = cb; $('dialog').classList.add('open');
+    if (document.activeElement) document.activeElement.blur();
+  }
+  function closeDialog() {
+    if (!dialogCb) return false;
+    dialogCb = null; $('dialog').classList.remove('open');
+    return true;
+  }
+  $('dialogNo').addEventListener('click', closeDialog);
+  $('dialog').addEventListener('click', function (e) { if (e.target === this) closeDialog(); });
+  $('dialogYes').addEventListener('click', function () { var cb = dialogCb; closeDialog(); if (cb) cb(); });
+  window.handleBack = function () { return closeDialog() || closeSheet(); };
+  window.setInsets = function (top, bottom) {
+    document.documentElement.style.setProperty('--sat', top + 'px');
+    document.documentElement.style.setProperty('--sab', bottom + 'px');
+  };
   document.querySelectorAll('[data-close]').forEach(function (b) { b.addEventListener('click', closeSheet); });
 
   // Item sheet
@@ -557,7 +892,7 @@
     if (b && g > 0 && state.price) {
       var ppg = pricePerGram(b);
       pv.style.display = 'block';
-      pv.innerHTML = 'Perkiraan nilai: <b>' + rp(g * ppg) + '</b><br><span class="small">' + rp(ppg) + '/gram (' + (state.brands[b] ? 'harga merek' : 'harga spot') + ')</span>';
+      pv.innerHTML = 'Perkiraan nilai<b>' + rp(g * ppg) + '</b>' + rp(ppg) + '/gram (' + (state.brands[b] ? 'harga merek' : 'harga spot') + ')';
     } else pv.style.display = 'none';
   }
   $('brandChips').addEventListener('click', function (e) {
@@ -580,7 +915,6 @@
     $('btnDelete').style.display = it ? 'block' : 'none';
     renderItemChips();
     openSheet('sheetItem');
-    if (!it) setTimeout(function () { $('inBrand').focus(); }, 50);
   }
   $('btnAdd').addEventListener('click', function () { openItem(null); });
   $('btnSaveItem').addEventListener('click', function () {
@@ -588,6 +922,7 @@
     var g = parseNum($('inGram').value);
     if (!b) { toast('Isi merek emas dulu'); $('inBrand').focus(); return; }
     if (!(g > 0)) { toast('Isi berat dalam gram (lebih dari 0)'); $('inGram').focus(); return; }
+    var before = totalValue();
     if (editingId) {
       state.items.forEach(function (x) { if (x.id === editingId) { x.brand = b; x.gram = g; } });
     } else {
@@ -595,16 +930,19 @@
     }
     cleanupBrands();
     recordHistory();
-    saveState(); closeSheet(); render();
+    if (!editingId) deckIdx = groupByBrand().map(function (x) { return x.brand; }).indexOf(b);
+    saveState(); closeSheet(); render(); reactTo(before);
     toast(editingId ? 'Catatan diperbarui' : 'Emas dicatat');
   });
   $('btnDelete').addEventListener('click', function () {
     if (!editingId) return;
-    if (!confirm('Hapus catatan ini?')) return;
-    state.items = state.items.filter(function (x) { return x.id !== editingId; });
-    cleanupBrands();
-    recordHistory();
-    saveState(); closeSheet(); render(); toast('Catatan dihapus');
+    ask('Hapus catatan ini?', 'Hapus', function () {
+      var before = totalValue();
+      state.items = state.items.filter(function (x) { return x.id !== editingId; });
+      cleanupBrands();
+      recordHistory();
+      saveState(); closeSheet(); render(); reactTo(before); toast('Catatan dihapus');
+    });
   });
   function cleanupBrands() {
     var used = {};
@@ -616,7 +954,11 @@
   var editingBrand = null, brandMode = 'spot';
   function setMode(m) {
     brandMode = m;
-    document.querySelectorAll('#modeSeg button').forEach(function (b) { b.classList.toggle('sel', b.getAttribute('data-mode') === m); });
+    document.querySelectorAll('#modeSeg button').forEach(function (b, i) {
+      var on = b.getAttribute('data-mode') === m;
+      b.setAttribute('aria-pressed', on);
+      if (on) $('modeSeg').firstElementChild.style.transform = 'translateX(' + i * 100 + '%)';
+    });
     $('fieldPct').style.display = m === 'pct' ? 'block' : 'none';
     $('fieldManual').style.display = m === 'manual' ? 'block' : 'none';
     updateBrandPreview();
@@ -633,9 +975,19 @@
     else if (cfg.mode === 'pct') ppg = isFinite(cfg.pct) ? spot * (1 + cfg.pct / 100) : 0;
     else ppg = spot;
     var g = groupByBrand().filter(function (x) { return x.brand === editingBrand; })[0];
-    $('brandPreview').innerHTML = ppg
-      ? ('Harga ' + esc(editingBrand) + ': <b>' + rp(ppg) + '/gram</b>' + (g ? '<br><span class="small">' + grams(g.gram) + ' = ' + rp(g.gram * ppg) + '</span>' : ''))
-      : '<span class="small">Lengkapi isian untuk melihat perkiraan.</span>';
+    var gram = g ? g.gram : 0;
+    $('brandPreview').innerHTML = '<div><div class="small">Harga per gram</div><div class="a">' + (ppg ? rp(ppg) : '–') + '</div></div>' +
+      '<div><div class="small">' + grams(gram) + '</div><div class="b">' + (ppg ? rp(gram * ppg) : '–') + '</div></div>';
+    $('wordMode').textContent = cfg.mode === 'spot' ? 'SPOT' : !ppg ? '' : cfg.mode === 'manual' ? num(cfg.manual / 1e6, 2) + ' JT' : (cfg.pct >= 0 ? '+' : '') + num(cfg.pct, 2) + '%';
+    if (openSheetId === 'sheetBrand') fitWords();
+  }
+  function fitWords() {
+    var w = $('sheetBrand').clientWidth - 48;
+    // Keep the title clear of the yellow circle.
+    var t = $('brandTitle'), room = w - 194;
+    t.style.maxWidth = room + 'px';
+    fitText(t, 22, room); if (parseFloat(t.style.fontSize) < 16) t.style.fontSize = '16px';
+    fitText($('wordBrand'), 100, w); fitText($('wordMode'), 100, w);
   }
   document.querySelectorAll('#modeSeg button').forEach(function (b) {
     b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); });
@@ -650,24 +1002,26 @@
     editingBrand = name;
     var cfg = brandCfg(name);
     $('brandTitle').textContent = 'Harga ' + name;
+    $('wordBrand').textContent = name.toUpperCase();
+    var grp = groupByBrand().filter(function (x) { return x.brand === name; })[0];
+    $('brandBar').innerHTML = barHtml(name, grp ? grp.gram : 0, 246, '');
     $('inPct').value = cfg.mode === 'pct' ? num(cfg.pct, 2) : '';
     $('inManual').value = cfg.mode === 'manual' ? Math.round(cfg.manual).toLocaleString('id-ID') : '';
     setMode(cfg.mode || 'spot');
     openSheet('sheetBrand');
+    fitWords();
   }
   $('btnSaveBrand').addEventListener('click', function () {
     var cfg = draftCfg();
     if (cfg.mode === 'pct' && !isFinite(cfg.pct)) { toast('Isi selisih persen, mis. 8 atau -3'); return; }
     if (cfg.mode === 'manual' && !(cfg.manual > 0)) { toast('Isi harga per gram'); return; }
+    var before = totalValue();
     if (cfg.mode === 'spot') delete state.brands[editingBrand]; else state.brands[editingBrand] = cfg;
     recordHistory();
-    saveState(); closeSheet(); render(); toast('Harga ' + editingBrand + ' disimpan');
+    saveState(); closeSheet(); render(); reactTo(before); toast('Harga ' + editingBrand + ' disimpan');
   });
 
   // Lists
-  $('brandList').addEventListener('click', function (e) {
-    var row = e.target.closest('[data-brand]'); if (row) openBrand(row.getAttribute('data-brand'));
-  });
   $('itemList').addEventListener('click', function (e) {
     var row = e.target.closest('[data-item]'); if (row) openItem(row.getAttribute('data-item'));
   });
@@ -691,11 +1045,13 @@
     var items = d.items.filter(function (x) { return x && x.brand && Number(x.gram) > 0; }).map(function (x) {
       return { id: String(x.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6))), brand: String(x.brand), gram: Number(x.gram), added: x.added || new Date().toISOString() };
     });
-    if (!confirm('Ganti semua data dengan ' + items.length + ' catatan dari cadangan?')) return;
-    state.items = items;
-    state.brands = (d.brands && typeof d.brands === 'object') ? d.brands : {};
-    cleanupBrands(); recordHistory();
-    saveState(); closeSheet(); render(); toast('Data dipulihkan');
+    ask('Ganti semua data dengan ' + items.length + ' catatan dari cadangan?', 'Pulihkan', function () {
+      var before = totalValue();
+      state.items = items;
+      state.brands = (d.brands && typeof d.brands === 'object') ? d.brands : {};
+      cleanupBrands(); recordHistory();
+      saveState(); closeSheet(); render(); reactTo(before); toast('Data dipulihkan');
+    });
   });
 
   // Toast
@@ -713,6 +1069,9 @@
     else render();
   };
   render();
+  mascRun();
+  // Font files change text widths: fit the total again once they are loaded.
+  if (document.fonts) document.fonts.load('700 38px K2D').then(fitTotal, function () { /* keep fallback font */ });
   refresh(true);
   setInterval(render, 60 * 1000); // keep "x menit lalu" fresh
 })();
